@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paper Review — A Probabilistic U-Net for Segmentation of Ambiguous Images</title>
+    <meta name="description"
+        content="Group CA1-11 review of Kohl et al. 2018: A Probabilistic U-Net for Segmentation of Ambiguous Images" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true},{left: '$', right: '$', display: false}]});"></script>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0b0f19;
+            --bg2: #131a2b;
+            --card: #182036;
+            --border: rgba(148, 163, 184, 0.10);
+            --t1: #e8ecf4;
+            --t2: #94a3b8;
+            --t3: #64748b;
+            --ac1: #f59e0b;
+            --ac2: #3b82f6;
+            --ac3: #10b981;
+            --ac4: #ec4899;
+            --ac5: #8b5cf6;
+            --r: 14px;
+            --rs: 8px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--t1);
+            line-height: 1.8;
+            font-size: 17px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 40%, #172554 100%);
+            padding: 90px 24px 70px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, 0.12) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--ac1);
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 6px 18px;
+            border-radius: 99px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        .hero h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #e2e8f0 0%, #f59e0b 50%, #10b981 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+        }
+
+        .hero-sub {
+            font-size: 1.05rem;
+            color: var(--t2);
+            max-width: 640px;
+            margin: 0 auto 28px;
+            line-height: 1.7;
+        }
+
+        .hero-meta {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+            color: var(--t3);
+        }
+
+        .hero-meta .dot {
+            width: 4px;
+            height: 4px;
+            background: var(--t3);
+            border-radius: 50%;
+            align-self: center;
+        }
+
+        .content {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 60px 24px 80px;
+        }
+
+        .sec-num {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--ac1);
+            margin-bottom: 8px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        h2 {
+            font-size: clamp(1.5rem, 3.5vw, 2rem);
+            font-weight: 700;
+            margin: 40px 0 16px;
+            color: var(--t1);
+        }
+
+        h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin: 32px 0 12px;
+            color: var(--t1);
+        }
+
+        .divider {
+            width: 50px;
+            height: 3px;
+            border-radius: 99px;
+            background: linear-gradient(90deg, var(--ac1), var(--ac3));
+            margin-bottom: 32px;
+        }
+
+        p {
+            margin-bottom: 18px;
+            color: var(--t2);
+        }
+
+        p strong,
+        li strong {
+            color: var(--t1);
+        }
+
+        .fig {
+            margin: 36px 0;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            overflow: hidden;
+        }
+
+        .fig img {
+            width: 100%;
+            display: block;
+        }
+
+        .fig.light-bg img {
+            background: #f8fafc;
+            padding: 12px;
+        }
+
+        .fig figcaption {
+            padding: 16px 20px;
+            font-size: 0.88rem;
+            color: var(--t3);
+            border-top: 1px solid var(--border);
+        }
+
+        .callout {
+            background: var(--card);
+            border-left: 4px solid var(--ac2);
+            border-radius: 0 var(--rs) var(--rs) 0;
+            padding: 20px 24px;
+            margin: 28px 0;
+        }
+
+        .callout.gold {
+            border-left-color: var(--ac1);
+        }
+
+        .callout.green {
+            border-left-color: var(--ac3);
+        }
+
+        .callout.pink {
+            border-left-color: var(--ac4);
+        }
+
+        .callout-title {
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            color: var(--t1);
+        }
+
+        .callout p:last-child {
+            margin-bottom: 0;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 28px 0;
+        }
+
+        @media(max-width:600px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 24px;
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+        }
+
+        .card .emoji {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .card .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--ac1);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .card .concept {
+            font-weight: 700;
+            color: var(--t1);
+            margin-bottom: 8px;
+        }
+
+        .card .desc {
+            font-size: 0.92rem;
+            color: var(--t2);
+            margin-bottom: 0;
+        }
+
+        .eq-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 28px;
+            margin: 28px 0;
+            text-align: center;
+        }
+
+        .eq-card .eq-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--ac1);
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+
+        .eq-card p {
+            color: var(--t1);
+            font-size: 1.05rem;
+        }
+
+        ol,
+        ul {
+            margin: 16px 0;
+            padding-left: 28px;
+        }
+
+        li {
+            margin-bottom: 10px;
+            color: var(--t2);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 0.95rem;
+        }
+
+        thead th {
+            text-align: left;
+            font-weight: 700;
+            color: var(--t1);
+            padding: 12px 16px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--t2);
+        }
+
+        blockquote {
+            border-left: 3px solid var(--ac2);
+            padding: 4px 24px;
+            margin: 24px 0;
+            font-style: italic;
+            color: var(--t2);
+            background: rgba(59, 130, 246, 0.05);
+            border-radius: 0 var(--rs) var(--rs) 0;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 20px 0;
+        }
+
+        .grid-3 img {
+            width: 100%;
+            border-radius: var(--rs);
+            display: block;
+        }
+
+        .grid-3 .cap {
+            font-size: 0.75rem;
+            color: var(--t3);
+            text-align: center;
+            padding: 4px 0;
+        }
+
+        @media(max-width:700px) {
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .toc {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 24px 28px;
+            margin: 0 0 48px;
+        }
+
+        .toc-title {
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--ac3);
+            margin-bottom: 14px;
+        }
+
+        .toc ol {
+            counter-reset: toc;
+            padding-left: 0;
+            list-style: none;
+        }
+
+        .toc li {
+            counter-increment: toc;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+        }
+
+        .toc li:last-child {
+            border-bottom: none;
+        }
+
+        .toc li::before {
+            content: "0" counter(toc);
+            font-weight: 700;
+            color: var(--ac5);
+            margin-right: 12px;
+            font-size: 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .toc a {
+            color: var(--t2);
+            transition: color .2s;
+        }
+
+        .toc a:hover {
+            color: var(--t1);
+            text-decoration: none;
+        }
+
+        a {
+            color: var(--ac2);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity .6s ease, transform .6s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .color-key {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.8rem;
+            color: var(--t3);
+            margin: 12px 0;
+        }
+
+        .color-key span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .color-key .swatch {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 14px;
+            margin: 28px 0;
+        }
+
+        .team-member {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--rs);
+            padding: 20px 16px;
+            text-align: center;
+            transition: transform .2s;
+        }
+
+        .team-member:hover {
+            transform: translateY(-2px);
+        }
+
+        .team-member .role-emoji {
+            font-size: 1.5rem;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .team-member .name {
+            font-weight: 700;
+            color: var(--t1);
+            font-size: 0.95rem;
+        }
+
+        .team-member .role {
+            font-size: 0.78rem;
+            color: var(--t3);
+            margin-top: 4px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 40px 24px;
+            border-top: 1px solid var(--border);
+            color: var(--t3);
+            font-size: 0.85rem;
+        }
+
+        @media(max-width:640px) {
+            .hero {
+                padding: 60px 20px 50px;
+            }
+
+            .content {
+                padding: 40px 18px 60px;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media print {
+            .reveal {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+
+            body {
+                font-size: 12px;
+            }
+
+            .hero {
+                padding: 40px 24px 30px;
+            }
+
+            .content {
+                padding: 20px 24px;
+            }
+
+            .fig,
+            .callout,
+            .eq-card,
+            .card {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="hero">
+        <div>
+            <span class="hero-tag">EE5311 · Paper Review · Group CA1-11</span>
+            <h1>A Probabilistic U-Net for<br />Segmentation of Ambiguous Images</h1>
+            <p class="hero-sub">Paper review by Naren, Avadh Harkishanka, Lim Kim Guan, Akilan Kanmani, Guan Xiao</p>
+            <div class="hero-meta">
+                <span>📄 Kohl et al., NeurIPS 2018</span>
+                <span class="dot"></span>
+                <span>🏫 NUS · EE5311</span>
+                <span class="dot"></span>
+                <span>⏱ 15 min read</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="content">
+
+        <nav class="toc reveal">
+            <div class="toc-title">Table of Contents</div>
+            <ol>
+                <li><a href="#s1">Introduction</a></li>
+                <li><a href="#s2">Why Standard U-Nets Fail at Ambiguity</a></li>
+                <li><a href="#s3">The Elegant Solution: U-Net Meets CVAE</a></li>
+                <li><a href="#s4">Latent Space Learning &amp; Prior–Posterior Alignment</a></li>
+                <li><a href="#s5">Running the Model on Apple Silicon</a></li>
+                <li><a href="#s6">Evaluation Metrics: Beyond Accuracy</a></li>
+                <li><a href="#s7">Results and Analysis</a></li>
+                <li><a href="#s8">Conclusion</a></li>
+                <li><a href="#refs">References &amp; Contributions</a></li>
+            </ol>
+        </nav>
+
+        <!-- ====== SECTION 1: Introduction ====== -->
+        <section id="s1" class="reveal">
+            <span class="sec-num">01 — Introduction</span>
+            <h2>Introduction</h2>
+            <div class="divider"></div>
+
+            <p>Imagine presenting the same lung CT scan to two experienced radiologists and asking them to outline a
+                suspicious lesion. One may draw a compact boundary around a dense core region, while another may include
+                surrounding tissue that appears subtly abnormal. Both interpretations are clinically reasonable yet
+                their segmentation masks differ.</p>
+            <p>This raises a critical question: if multiple interpretations are clinically valid, how should
+                segmentation models represent that uncertainty?</p>
+
+            <h3>What Is Image Segmentation?</h3>
+            <p>To answer this in simple terms, image segmentation can be thought of as teaching a computer to draw
+                boundaries around structures of interest. Instead of a radiologist manually outlining a tumor on a scan,
+                the algorithm learns to trace that boundary automatically. Crucially, this is done at the level of
+                individual pixels where the model must decide, for every location in the image, whether it belongs to a
+                tumor, healthy tissue, or another anatomical structure.</p>
+            <p>This pixel-level decision making is what distinguishes segmentation from standard image classification.
+                Rather than producing a single label for the entire image, segmentation produces a detailed spatial map.
+            </p>
+            <p>These maps are not merely visual overlays. They are used to estimate tumor volume, guide radiation
+                therapy, monitor disease progression, and support surgical planning. As a result, even subtle
+                differences in boundary placement can influence downstream clinical decisions.</p>
+
+            <figure class="fig light-bg">
+                <img src="EE5311_CA1/images/Example-of-brain-segmentation-on-3D-T1-and-3D-FLAIR-weighted-images-of-an-MS-subject.png"
+                    alt="Brain MRI segmentation example" />
+                <figcaption>Example of brain MRI segmentation results using different methods. Source: <a
+                        href="https://www.researchgate.net/figure/Example-of-brain-segmentation-on-3D-T1-and-3D-FLAIR-weighted-images-of-an-MS-subject_fig1_372466624"
+                        target="_blank">ResearchGate</a></figcaption>
+            </figure>
+
+            <h3>When There Is No Single Ground Truth</h3>
+            <p>Medical images rarely present perfectly defined structures. Tumor boundaries may be diffuse rather than
+                sharply separated from surrounding tissue. Imaging noise, limited resolution, and biological variability
+                further complicate interpretation.</p>
+            <p>As shown in the paper, multiple expert annotators can produce noticeably different, yet clinically
+                plausible, segmentation masks for the same image. This disagreement is not merely annotation error; it
+                reflects genuine uncertainty in the data.</p>
+            <p>In many machine learning problems, disagreement is treated as noise to be minimized. Here, however, it
+                may signal that the boundary itself is not objectively defined. In such cases, there may be no single
+                "correct" segmentation, but rather a range of reasonable interpretations.</p>
+
+            <h3>From Deterministic to Probabilistic Segmentation</h3>
+            <p>Most segmentation models are deterministic: given an image, they produce a single mask. This assumes that
+                one correct answer exists.</p>
+            <p>But in medical imaging, multiple interpretations may be equally valid. When trained on differing
+                annotations, deterministic models tend to average them, producing blurred predictions that correspond to
+                no actual expert decision.</p>
+            <p>The paper instead treats segmentation as a probabilistic problem. Rather than predicting one mask, the
+                model learns a distribution of plausible masks conditioned on the image. The Probabilistic U-Net
+                achieves this through a conditional latent space, allowing multiple coherent segmentation samples to be
+                generated.</p>
+
+            <div class="callout gold">
+                <div class="callout-title">💡 Key Insight</div>
+                <p>Ambiguity is therefore <strong>not suppressed, but represented explicitly</strong>.</p>
+            </div>
+        </section>
+
+        <!-- ====== SECTION 2: Why Standard U-Nets Fail ====== -->
+        <section id="s2" class="reveal">
+            <span class="sec-num">02 — The Problem</span>
+            <h2>Why Standard U-Nets Fail at Ambiguity</h2>
+            <div class="divider"></div>
+
+            <p>Standard U-Net models work very well for medical segmentation. The encoder captures global context, the
+                decoder reconstructs pixel-level predictions, and skip connections preserve sharp boundary detail. The
+                architecture was originally introduced for biomedical image segmentation and became widely adopted due
+                to its ability to combine global context with precise localization [3]. But there is one built-in
+                limitation: the model is <strong>deterministic</strong>. For the same input image $\mathbf{x}$, it will
+                always output the same mask $\hat{\mathbf{y}}$.</p>
+            <p>That becomes a problem when the image is genuinely ambiguous. In lung lesion segmentation, different
+                expert radiologists can draw different boundaries on the same scan, and all of them can still be
+                clinically reasonable. If we train a deterministic model on this disagreement, it often learns an
+                average of those annotations, which leads to a blurred compromise mask that does not really match any
+                expert's decision.</p>
+            <p>The authors point out that older methods usually do one of two things: either produce one likely
+                hypothesis, or produce pixel-wise probabilities. Pixel-wise probabilities can say "this pixel is
+                uncertain," but they cannot represent a full coherent alternative mask. So instead of getting two
+                plausible segmentations, we often get noisy mixtures that are harder to use in clinical workflows.</p>
+
+            <figure class="fig">
+                <img src="EE5311_CA1/images/deterministic_vs_probabilistic.png"
+                    alt="Deterministic vs Probabilistic U-Net" />
+                <figcaption>Deterministic U-Net vs. Probabilistic U-Net. Deterministic models tend to collapse ambiguity
+                    into a single averaged prediction, while probabilistic models generate multiple plausible masks.
+                    (Image generated using Google Gemini Nano Banana 2)
+                </figcaption>
+            </figure>
+        </section>
+
+        <!-- ====== SECTION 3: U-Net Meets CVAE ====== -->
+        <section id="s3" class="reveal">
+            <span class="sec-num">03 — The Architecture</span>
+            <h2>The Elegant Solution: U-Net Meets CVAE</h2>
+            <div class="divider"></div>
+
+            <p>To address this, the authors propose the <strong>Probabilistic U-Net</strong>, which combines a U-Net
+                backbone with a Conditional Variational Autoencoder (CVAE). Variational Autoencoders learn probabilistic
+                latent representations that allow sampling multiple plausible outputs from a learned distribution [4,
+                5]. The
+                intuition is simple: separate <em>what is in the image</em> from <em>how it may be interpreted</em>.</p>
+
+            <figure class="fig">
+                <img src="EE5311_CA1/images/architecture_infographic.png" alt="Probabilistic U-Net architecture" />
+                <figcaption>Probabilistic U-Net architecture overview. The U-Net extracts spatial features, the prior
+                    network samples a latent variable $\mathbf{z}$, and broadcasting plus late fusion produce diverse
+                    plausible masks. (Image generated using Google Gemini Nano Banana 2)</figcaption>
+            </figure>
+
+            <div class="two-col">
+                <div class="card">
+                    <span class="emoji">👁️</span>
+                    <div class="label">Stream 1</div>
+                    <div class="concept">Deterministic Stream (U-Net)</div>
+                    <p class="desc">The model's "vision" path. It reads the input image and extracts rich spatial
+                        features that capture the anatomy and overall structure.</p>
+                </div>
+                <div class="card">
+                    <span class="emoji">🎲</span>
+                    <div class="label">Stream 2</div>
+                    <div class="concept">Probabilistic Stream (CVAE)</div>
+                    <p class="desc">Captures ambiguity — different valid ways to interpret the same image. It learns a
+                        compact latent space of plausible segmentation variants (typically around $\mathbb{R}^6$).</p>
+                </div>
+            </div>
+
+            <p>Instead of forcing one answer, the model samples a latent variable $\mathbf{z}$ and injects it into the
+                U-Net head to produce one valid segmentation. Sampling a different $\mathbf{z}$ gives another valid
+                segmentation for the same image. In other words, the model learns a <em>distribution over masks</em>,
+                not just one point estimate.</p>
+            <p>One important advantage is that it models the <em>joint probability</em> of all pixels. Each sampled
+                output is globally coherent, rather than a random pixel-by-pixel blend. The model can also learn both
+                common and rare modes and generate them with roughly the right frequencies.</p>
+
+            <h3>The Broadcasting Trick</h3>
+            <p>The practical challenge is dimensional mismatch: how do we combine a small latent vector (for example, 6
+                numbers) with a large spatial feature map? The paper handles this with a clean broadcasting step:</p>
+            <ol>
+                <li>Sample $\mathbf{z} \sim P(\mathbf{z}\mid \mathbf{x})$ from the prior network.</li>
+                <li>Broadcast $\mathbf{z}$ across all spatial locations to form an $H \times W \times L$ tensor.</li>
+                <li>Concatenate this tensor with the U-Net feature map ($H \times W \times C$).</li>
+                <li>Use $1\times1$ convolutions to fuse both sources and output segmentation logits.</li>
+            </ol>
+            <p>This design makes $\mathbf{z}$ a global "interpretation control" for the whole mask: one sample may favor
+                a tighter lesion boundary, another may include a broader abnormal region. As a result, the model
+                expresses ambiguity through multiple coherent hypotheses rather than hiding it behind a single
+                deterministic output.</p>
+        </section>
+
+        <!-- ====== SECTION 4: Latent Space Learning ====== -->
+        <section id="s4" class="reveal">
+            <span class="sec-num">04 — Bayesian Foundations</span>
+            <h2>Latent Space Learning and Prior–Posterior Alignment</h2>
+            <div class="divider"></div>
+
+            <h3>4.1 Bayesian Foundations: Prior, Likelihood and Posterior</h3>
+            <p>The Probabilistic U-Net is grounded in Bayesian inference. In Bayesian reasoning:</p>
+            <ul>
+                <li>The <strong>prior</strong> represents our belief before observing data.</li>
+                <li>The <strong>likelihood</strong> measures how probable observed data is under different hypotheses.
+                </li>
+                <li>The <strong>posterior</strong> represents the updated belief after incorporating evidence.</li>
+            </ul>
+
+            <h3>Clinical Diagnostic Scenario</h3>
+            <p>Suppose a disease affects $1\%$ of the population. Before examining a specific patient, the probability
+                that the patient has the disease is $0.01$. This belief reflects prior population statistics and is
+                called the <em>prior</em>.</p>
+            <p>Now suppose the patient undergoes a diagnostic test and receives a positive result. We update our belief
+                by combining the disease prevalence (prior) with the reliability of the test (likelihood). The updated
+                probability that the patient has the disease is the <em>posterior</em>.</p>
+
+            <div class="eq-card">
+                <div class="eq-label">Bayes' Rule</div>
+                <p>$$\text{Posterior} \propto \text{Likelihood} \times \text{Prior}$$</p>
+            </div>
+
+            <div class="two-col">
+                <figure class="fig light-bg" style="margin:0;">
+                    <img src="EE5311_CA1/images/fig1a.png" alt="Bayesian prior, likelihood, posterior" />
+                    <figcaption>Bayesian prior, likelihood, and posterior distributions (adapted from Ahmed, 2020).
+                    </figcaption>
+                </figure>
+                <figure class="fig light-bg" style="margin:0;">
+                    <img src="EE5311_CA1/images/fig1c.png" alt="Population-level Bayesian interpretation" />
+                    <figcaption>Population-level interpretation of prior (1% prevalence), likelihood (positive test),
+                        and posterior belief update.</figcaption>
+                </figure>
+            </div>
+
+            <p>This Bayesian framework forms the conceptual basis for probabilistic segmentation models.</p>
+
+            <h3>4.2 From Bayesian Inference to Probabilistic Segmentation</h3>
+            <p>Medical image segmentation often contains genuine ambiguity. Different clinicians may produce distinct
+                yet clinically plausible annotations for the same image. A deterministic segmentation model collapses
+                this variability into a single prediction, often averaging across modes and obscuring meaningful
+                differences.</p>
+            <p>The Probabilistic U-Net addresses this limitation by modeling a <em>conditional distribution</em> over
+                segmentation masks. Instead of predicting a single mask $Y$, the model introduces a latent variable $z$
+                that captures segmentation variability.</p>
+
+            <div class="eq-card">
+                <div class="eq-label">Generative Formulation</div>
+                <p>$$P(Y \mid X) = \int P(Y \mid X,z)\, P(z \mid X)\, dz$$</p>
+            </div>
+            <p>where $X$ is the input image, $Y$ is the segmentation mask, and $z$ represents different plausible
+                segmentation modes. Sampling different values of $z$ produces multiple coherent hypotheses for the same
+                image.</p>
+
+            <h3>4.3 Training-Time vs. Inference-Time: A Teacher–Student Analogy</h3>
+
+            <div class="two-col">
+                <div class="card">
+                    <span class="emoji">🎓</span>
+                    <div class="label">Training-Time</div>
+                    <div class="concept">Posterior Network (Teacher)</div>
+                    <p class="desc">During training, the model has access to both $X$ and ground-truth $Y$. The
+                        Posterior Network learns $Q(z \mid X,Y)$, encoding how a particular segmentation instance should
+                        be represented in latent space. It structures the latent space under full supervision.</p>
+                </div>
+                <div class="card">
+                    <span class="emoji">🧑‍🎓</span>
+                    <div class="label">Inference-Time</div>
+                    <div class="concept">Prior Network (Student)</div>
+                    <p class="desc">At inference time, $Y$ is unavailable. The Prior Network approximates $P(z \mid X)$
+                        — the distribution of plausible latent codes conditioned only on the image. Sampling yields
+                        different segmentation hypotheses.</p>
+                </div>
+            </div>
+
+            <p>A fundamental challenge arises: during training, latent samples are drawn from $Q(z \mid X,Y)$, whereas
+                during inference they are drawn from $P(z \mid X)$. Without proper alignment, the decoder may encounter
+                latent codes at test time that it has not meaningfully learned to interpret.</p>
+
+            <h3>4.4 Latent Alignment via KL Divergence</h3>
+            <p>To resolve this mismatch, the model minimizes the Kullback–Leibler divergence:</p>
+            <div class="eq-card">
+                <div class="eq-label">KL Divergence</div>
+                <p>$$D_{KL}\big(Q(z \mid X,Y) \Vert P(z \mid X)\big)$$</p>
+            </div>
+            <p>This aligns the student (prior) with the teacher (posterior), ensuring that inference-time sampling
+                remains consistent with the supervised latent structure learned during training. Optimization of the
+                KL-divergence term requires gradients of the ELBO with respect to the prior and posterior network
+                parameters, computed using Automatic Differentiation (AD).</p>
+
+            <h3>4.5 ELBO and Variational Bayesian Learning</h3>
+            <p>Direct computation of $P(Y \mid X)$ is intractable due to the integral over $z$. Instead, the model
+                maximizes the Evidence Lower Bound (ELBO):</p>
+            <div class="eq-card">
+                <div class="eq-label">ELBO Loss Function</div>
+                <p>$$\mathcal{L}_{ELBO} = \mathbb{E}_{z \sim Q(z \mid X,Y)}\left[- \log P(Y \mid X, z)\right] + \beta \,
+                    D_{KL}\big(Q(z \mid X,Y) \Vert P(z \mid X)\big)$$</p>
+            </div>
+            <p>The first term ensures reconstruction fidelity: sampled latent codes must reproduce the ground-truth
+                segmentation. The second term regularizes the latent space by enforcing alignment between posterior and
+                prior distributions. This corresponds to variational Bayesian inference applied to a conditional latent
+                variable model.</p>
+
+            <h3>4.6 Integration with the U-Net Architecture</h3>
+            <p>The latent variable $z$ is injected into the decoder of a standard U-Net architecture. The deterministic
+                backbone extracts image features, while the sampled latent representation modulates the decoder to
+                produce diverse outputs.</p>
+
+            <figure class="fig light-bg">
+                <img src="EE5311_CA1/images/fig1b.png" alt="Training procedure of the Probabilistic U-Net" />
+                <figcaption>Training procedure of the Probabilistic U-Net (adapted from Kohl et al., 2018). The
+                    Posterior (teacher) structures the latent space, while the KL divergence aligns the Prior (student)
+                    for consistent inference-time sampling.</figcaption>
+            </figure>
+
+            <p>Thus, the posterior shapes the latent space through supervision, and the prior learns to approximate that
+                structure for inference.</p>
+
+            <h3>4.7 Multi-Modal Sampling and Evaluation</h3>
+            <p>Because the prior approximates the supervised latent structure, sampling from $P(z \mid X)$ produces
+                diverse yet coherent segmentation outputs. This enables evaluation at the <em>distribution level</em>
+                using metrics such as the Generalized Energy Distance (GED), which compares predicted and ground-truth
+                distributions rather than individual masks.</p>
+
+            <div class="callout green">
+                <div class="callout-title">🔑 Summary</div>
+                <p>Through this Bayesian formulation and teacher–student alignment, segmentation is transformed from a
+                    deterministic prediction task into a structured probabilistic modeling problem that explicitly
+                    represents ambiguity and uncertainty.</p>
+            </div>
+        </section>
+
+        <!-- ====== SECTION 5: Running on Apple Silicon ====== -->
+        <section id="s5" class="reveal">
+            <span class="sec-num">05 — Practical Demo</span>
+            <h2>Running the Model on Apple Silicon</h2>
+            <div class="divider"></div>
+
+            <p>This section focuses on practical engineering: running Probabilistic U-Net on a MacBook Pro (M2),
+                implementing Apple-Silicon compatibility changes, running inference on Cityscapes Lindau scenes, and
+                reporting sampled segmentation masks with per-sample mIoU. The code is available at <a
+                    href="https://github.com/naren-research/probabilistic_unet-master/tree/naren-research"
+                    target="_blank">github.com/naren-research</a>.</p>
+
+            <h3>Implementation Goal and Scope</h3>
+            <p>Our goal was to verify one core behavior of the method in practice: for one input image, the model can
+                produce multiple plausible segmentation outputs when we sample different latent vectors. This is a
+                practical uncertainty demonstration, not a full benchmark replication. This directly connects to
+                EE5311's probabilistic computing theme: representing uncertainty as a distribution and interpreting
+                model behavior through repeated sampling.</p>
+
+            <h3>Running on MacBook Pro (M2)</h3>
+            <p>The original code was written for an older GPU-oriented TensorFlow setup and failed in our execution
+                environment: macOS on Apple Silicon (M2), using TensorFlow's CPU backend (no CUDA GPU support on this
+                machine).</p>
+            <p>The key mismatch was tensor layout. The original code used <code>NCHW</code> (batch, channels, height,
+                width), while several CPU-side TensorFlow ops expected <code>NHWC</code> (batch, height, width,
+                channels). We updated the layout-sensitive parts: pooling stride order, concatenation channel axis, and
+                latent-sample broadcasting/concatenation shapes (e.g., pooling strides changed from
+                <code>[1,1,2,2]</code> to <code>[1,2,2,1]</code>).
+            </p>
+            <p>We were still able to use pretrained weights because the learned convolution filters themselves were
+                unchanged; we only changed how feature tensors are arranged and passed between operations at runtime.
+            </p>
+
+            <h3>Sampling Pipeline for Visual Evidence</h3>
+            <p>For each selected test example, we used the same input image and generated multiple outputs by drawing
+                different latent samples. We report: the input image, the reference ground-truth mask, and four sampled
+                predictions from the model with mIoU overlays.</p>
+
+            <div class="callout">
+                <div class="callout-title">📋 Note</div>
+                <p>All visual results below were generated by our own run. The input images are from the Cityscapes
+                    dataset (Lindau split), and the sampled predictions and mIoU numbers were produced by our modified
+                    evaluation scripts — not copied from the paper.</p>
+            </div>
+
+            <h3>Observed Behavior</h3>
+            <p>Across rows, the drivable road area is usually stable, but the road-sidewalk boundary changes across
+                samples, especially in perspective-heavy regions farther from the camera. We also see variation around
+                thin or distant objects (e.g., poles and far vehicles), where class boundaries are harder to localize.
+            </p>
+
+            <div class="color-key">
+                <span><span class="swatch" style="background:rgb(128,64,128)"></span> road</span>
+                <span><span class="swatch" style="background:rgb(244,35,232)"></span> sidewalk</span>
+                <span><span class="swatch" style="background:rgb(70,70,70)"></span> building</span>
+                <span><span class="swatch" style="background:rgb(0,0,142)"></span> car</span>
+                <span><span class="swatch" style="background:rgb(107,142,35)"></span> vegetation</span>
+                <span><span class="swatch" style="background:rgb(70,130,180)"></span> sky</span>
+                <span><span class="swatch" style="background:rgb(153,153,153)"></span> pole</span>
+                <span><span class="swatch" style="background:rgb(0,0,0);border:1px solid #444"></span>
+                    ignore/void</span>
+            </div>
+
+            <h3>Example 1 — Cityscapes Lindau</h3>
+            <div class="grid-3">
+                <div><img src="EE5311_CA1/images/ex1_input.png" alt="Ex1 Input" />
+                    <div class="cap">Input</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex1_gt.png" alt="Ex1 GT" />
+                    <div class="cap">Ground Truth</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex1_s1.png" alt="Ex1 S1" />
+                    <div class="cap">Sample 1 (mIoU 0.44)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex1_s2.png" alt="Ex1 S2" />
+                    <div class="cap">Sample 2 (mIoU 0.32)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex1_s3.png" alt="Ex1 S3" />
+                    <div class="cap">Sample 3 (mIoU 0.37)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex1_s4.png" alt="Ex1 S4" />
+                    <div class="cap">Sample 4 (mIoU 0.28)</div>
+                </div>
+            </div>
+
+            <h3>Example 2</h3>
+            <div class="grid-3">
+                <div><img src="EE5311_CA1/images/ex2_input.png" alt="Ex2 Input" />
+                    <div class="cap">Input</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex2_gt.png" alt="Ex2 GT" />
+                    <div class="cap">Ground Truth</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex2_s1.png" alt="Ex2 S1" />
+                    <div class="cap">Sample 1 (mIoU 0.21)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex2_s2.png" alt="Ex2 S2" />
+                    <div class="cap">Sample 2 (mIoU 0.25)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex2_s3.png" alt="Ex2 S3" />
+                    <div class="cap">Sample 3 (mIoU 0.24)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex2_s4.png" alt="Ex2 S4" />
+                    <div class="cap">Sample 4 (mIoU 0.29)</div>
+                </div>
+            </div>
+
+            <h3>Example 3</h3>
+            <div class="grid-3">
+                <div><img src="EE5311_CA1/images/ex3_input.png" alt="Ex3 Input" />
+                    <div class="cap">Input</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex3_gt.png" alt="Ex3 GT" />
+                    <div class="cap">Ground Truth</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex3_s1.png" alt="Ex3 S1" />
+                    <div class="cap">Sample 1 (mIoU 0.56)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex3_s2.png" alt="Ex3 S2" />
+                    <div class="cap">Sample 2 (mIoU 0.55)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex3_s3.png" alt="Ex3 S3" />
+                    <div class="cap">Sample 3 (mIoU 0.44)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex3_s4.png" alt="Ex3 S4" />
+                    <div class="cap">Sample 4 (mIoU 0.56)</div>
+                </div>
+            </div>
+
+            <h3>Example 4</h3>
+            <div class="grid-3">
+                <div><img src="EE5311_CA1/images/ex4_input.png" alt="Ex4 Input" />
+                    <div class="cap">Input</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex4_gt.png" alt="Ex4 GT" />
+                    <div class="cap">Ground Truth</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex4_s1.png" alt="Ex4 S1" />
+                    <div class="cap">Sample 1 (mIoU 0.47)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex4_s2.png" alt="Ex4 S2" />
+                    <div class="cap">Sample 2 (mIoU 0.51)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex4_s3.png" alt="Ex4 S3" />
+                    <div class="cap">Sample 3 (mIoU 0.41)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex4_s4.png" alt="Ex4 S4" />
+                    <div class="cap">Sample 4 (mIoU 0.58)</div>
+                </div>
+            </div>
+
+            <h3>Example 5</h3>
+            <div class="grid-3">
+                <div><img src="EE5311_CA1/images/ex5_input.png" alt="Ex5 Input" />
+                    <div class="cap">Input</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex5_gt.png" alt="Ex5 GT" />
+                    <div class="cap">Ground Truth</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex5_s1.png" alt="Ex5 S1" />
+                    <div class="cap">Sample 1 (mIoU 0.34)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex5_s2.png" alt="Ex5 S2" />
+                    <div class="cap">Sample 2 (mIoU 0.46)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex5_s3.png" alt="Ex5 S3" />
+                    <div class="cap">Sample 3 (mIoU 0.36)</div>
+                </div>
+                <div><img src="EE5311_CA1/images/ex5_s4.png" alt="Ex5 S4" />
+                    <div class="cap">Sample 4 (mIoU 0.41)</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== SECTION 6: Evaluation Metrics ====== -->
+        <section id="s6" class="reveal">
+            <span class="sec-num">06 — Evaluation</span>
+            <h2>Evaluation Metrics: Beyond Accuracy</h2>
+            <div class="divider"></div>
+
+            <p>For ambiguous segmentation, a single "best" mask is often not well-defined: multiple experts may provide
+                different yet plausible annotations for the same image. Point-estimate metrics such as pixel accuracy or
+                Dice/IoU can be misleading because they compare one prediction against one chosen label and penalize
+                alternative (but valid) hypotheses as errors.</p>
+            <p>To evaluate <em>distributions</em> over segmentations, the paper uses the <em>generalized energy
+                    distance</em> (GED), which compares two distributions by combining three expectations: (i) how close
+                predictions are to ground-truth samples, (ii) how diverse predictions are among themselves, and (iii) a
+                constant term capturing the diversity among ground-truth samples. Concretely, GED is computed using
+                $d(S,Y)=1-\mathrm{IoU}(S,Y)$.</p>
+            <p>GED therefore measures both <strong>fidelity</strong> (samples should match expert masks) and
+                <strong>coverage/diversity</strong> (samples should span the set of plausible modes). It also penalizes
+                missing modes: a model that never produces a rare but real variant will score poorly even if its
+                most-likely output looks good.
+            </p>
+        </section>
+
+        <!-- ====== SECTION 7: Results ====== -->
+        <section id="s7" class="reveal">
+            <span class="sec-num">07 — Results</span>
+            <h2>Results and Analysis</h2>
+            <div class="divider"></div>
+
+            <figure class="fig light-bg">
+                <img src="EE5311_CA1/images/results.png" alt="Quantitative results" />
+                <figcaption>(Figure 4 of original paper) Results from the Probabilistic U-Net on the Cityscapes dataset,
+                    showing sampled segmentation outputs and their mIoU scores.</figcaption>
+            </figure>
+
+            <p>Across both datasets, performance is reported as squared GED, where <em>lower is better</em>. As the
+                number of drawn samples increases (1 → 4 → 8 → 16), GED decreases for all models. However, the
+                <strong>Probabilistic U-Net</strong> achieves the lowest energy distance at 4, 8, and 16 samples on both
+                LIDC-IDRI (lung abnormalities) and Cityscapes, with statistically significant margins at 16 samples.
+                This supports the core claim: the model learns a <em>better conditional distribution</em> over masks.
+            </p>
+
+            <figure class="fig light-bg">
+                <img src="EE5311_CA1/images/qualitative_results.png" alt="Qualitative results" />
+                <figcaption>(Figure 3 of original paper) (a) Lung CT scan from LIDC test set with 4 graders. (b)
+                    Cityscapes with 32 artificial modes. Best viewed in colour.</figcaption>
+            </figure>
+
+            <p>The key difference is <em>coherent multimodality</em>. Dropout-based methods yield pixel-wise mixtures
+                that are not globally consistent, while ensembles often replicate the dominant mode. Multi-head models
+                can capture several discrete variants but require fixing the number of modes and do not naturally encode
+                calibrated frequencies.</p>
+
+            <figure class="fig light-bg">
+                <img src="EE5311_CA1/images/lung_visualisation.png" alt="Lung latent space" />
+                <figcaption>(Figure 6 of original paper) Visualization of the latent space for lung abnormalities
+                    segmentation. 19×19 samples mapped to prior latent-space position using a 2D latent space. Yellow
+                    circles denote deviations from the mean in sigma; green numbers indicate ground-truth grader masks'
+                    posterior position.</figcaption>
+            </figure>
+
+            <figure class="fig light-bg">
+                <img src="EE5311_CA1/images/city_visualisation.png" alt="Cityscapes latent space" />
+                <figcaption>(Figure 7 of original paper) Visualization of the latent space for Cityscapes. 19×19 samples
+                    mapped to the z0-z1 plane using a 3D latent space. White numbers indicate ground-truth masks'
+                    posterior position.</figcaption>
+            </figure>
+
+            <p>Cityscapes provides the sharpest stress test because it contains $2^5=32$ known modes with probabilities
+                from about $10.9\%$ down to $0.5\%$. The Probabilistic U-Net is the only method whose predicted mode
+                frequencies align closely with the ground-truth probabilities, indicating strong
+                <strong>calibration</strong> and resistance to mode collapse.
+            </p>
+        </section>
+
+        <!-- ====== SECTION 8: Conclusion ====== -->
+        <section id="s8" class="reveal">
+            <span class="sec-num">08 — Conclusion</span>
+            <h2>Conclusion</h2>
+            <div class="divider"></div>
+
+            <p>The Probabilistic U-Net is a practical step forward for medical AI because it treats uncertainty as
+                <em>information</em> rather than noise. By learning a low-dimensional latent space of segmentation
+                variants and sampling coherent hypotheses efficiently, it can represent multiple plausible diagnoses and
+                their likelihoods.
+            </p>
+            <p>Instead of forcing a single mask, clinicians (or subsequent models) can reason over a set of plausible
+                outcomes, prioritize follow-up tests, and reduce overconfident failures in inherently ambiguous cases.
+            </p>
+
+            <blockquote>
+                <strong>Uncertainty is not a failure to be hidden — it is information to be communicated.</strong>
+            </blockquote>
+
+            <div style="text-align:center; margin:50px 0 20px;">
+                <span style="font-size:2.5rem;">🩺 🎲 🧠</span>
+            </div>
+        </section>
+
+        <!-- ====== SECTION 9: References & Contributions ====== -->
+        <section id="refs" class="reveal">
+            <span class="sec-num">09 — References</span>
+            <h2>References</h2>
+            <div class="divider"></div>
+            <ol>
+                <li>Simon Kohl et al. "A probabilistic u-net for segmentation of ambiguous images." <em>NeurIPS</em> 31
+                    (2018).</li>
+                <li>Sarowar Ahmed. <em>Understanding the Prior and the Posterior Distributions</em>. 2020. <a
+                        href="https://sarowarahmed.medium.com/understanding-the-prior-and-the-posterior-distributions-0f36f8737ecc"
+                        target="_blank">Medium</a>.</li>
+                <li>Ronneberger, O., Fischer, P., and Brox, T. "U-Net: Convolutional Networks for Biomedical Image
+                    Segmentation." <em>MICCAI</em> (2015).</li>
+                <li>Kingma, D. P., and Welling, M. "An Introduction to Variational Autoencoders." <em>Foundations and
+                        Trends in Machine Learning</em> 12(4) (2019).</li>
+                <li>Sohn, K., Yan, X., and Lee, H. "Learning structured output representation using deep conditional
+                    generative models." <em>NeurIPS</em> 28 (2015).</li>
+            </ol>
+
+            <h2 style="margin-top:48px;">Member Contributions</h2>
+            <div class="divider"></div>
+
+            <div class="team-grid">
+                <div class="team-member"><span class="role-emoji">🔭</span>
+                    <div class="name">Kim Guan</div>
+                    <div class="role">Intro & Motivation</div>
+                </div>
+                <div class="team-member"><span class="role-emoji">🏗️</span>
+                    <div class="name">Avadh</div>
+                    <div class="role">Architecture & HTML</div>
+                </div>
+                <div class="team-member"><span class="role-emoji">🎓</span>
+                    <div class="name">Akilan</div>
+                    <div class="role">Bayesian & Training</div>
+                </div>
+                <div class="team-member"><span class="role-emoji">⚙️</span>
+                    <div class="name">Naren</div>
+                    <div class="role">Planning and Coding</div>
+                </div>
+                <div class="team-member"><span class="role-emoji">📊</span>
+                    <div class="name">Guan Xiao</div>
+                    <div class="role">Results & GED</div>
+                </div>
+            </div>
+
+            <ul style="margin-top:24px;">
+                <li><strong>Lim Kim Guan:</strong> Introduced the context of ambiguity in medical image segmentation,
+                    highlights the limitations of deterministic models and establishes the motivation for probabilistic
+                    approaches, and reviewed the full blog to ensure consistency in tone and clarity.</li>
+                <li><strong>Avadh Harkishanka:</strong> Explained why deterministic U-Nets are insufficient for
+                    ambiguous segmentation settings, developed the section introducing the Probabilistic U-Net as a
+                    U-Net + CVAE model, detailed the latent-variable broadcasting and fusion mechanism with supporting
+                    architecture figures, reviewed blog, created html webpage for the blog.</li>
+                <li><strong>Akilan Kanmani:</strong> Presented the theoretical background of the Probabilistic U-Net,
+                    focusing on Bayesian Inference and loss minimization using the ELBO optimization objective during
+                    training.</li>
+                <li><strong>Naren:</strong> Planned the blog structure and section breakdown, coordinated contributions
+                    across group members, implemented and documented the Apple Silicon practical demonstration, and
+                    compiled the final blog PDF.</li>
+                <li><strong>Guan Xiao:</strong> Analyzed the paper's evaluation approach by explaining why
+                    distribution-aware metrics (e.g., generalized energy distance) are needed for ambiguous
+                    segmentation, interpreted the key quantitative and qualitative results across datasets, and
+                    synthesized these findings into a concise conclusion.</li>
+            </ul>
+
+            <h2 style="margin-top:48px;">Acknowledgement</h2>
+            <div class="divider"></div>
+            <p>AI Tools: ChatGPT, Gemini, and Claude were used in understanding the paper, relevant concepts and
+                assistance for blog writing, coding and HTML Graphics.</p>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>EE5311 · Differentiable and Probabilistic Computing · National University of Singapore · March 2026</p>
+        <p style="margin-top:8px;">
+            Paper: <a href="https://arxiv.org/abs/1806.05034" target="_blank">arXiv:1806.05034</a> ·
+            Code: <a href="https://github.com/SimonKohl/probabilistic_unet" target="_blank">GitHub</a>
+        </p>
+    </footer>
+
+    <script>
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('visible');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+
+</html>
